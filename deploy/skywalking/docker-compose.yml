@@ -1,0 +1,28 @@
+services:
+  oap:
+    image: apache/skywalking-oap-server:${OAP_VERSION:-10.4.0}
+    container_name: skywalking-oap
+    ports:
+      - "11800:11800"
+      - "12800:12800"
+    environment:
+      SW_STORAGE: elasticsearch
+      SW_STORAGE_ES_CLUSTER_NODES: host.docker.internal:9200
+      SW_HEALTH_CHECKER: default
+      JAVA_OPTS: "-Xms512m -Xmx512m"
+    extra_hosts:
+    # host-gateway 是 Docker 20.10+ 的保留字，Docker 会把它替换成“宿主机在容器网桥里的网关地址”（默认 172.17.0.1
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
+
+  ui:
+    image: apache/skywalking-ui:horizon-${HORIZON_VERSION:-0.7.0}
+    container_name: skywalking-horizon-ui
+    ports:
+      - "18081:8081"
+    volumes:
+      - ./horizon.yaml:/app/horizon.yaml:ro
+      - ./:/data
+    depends_on:
+      - oap
+    restart: unless-stopped

@@ -1,0 +1,16 @@
+server:
+  host: 0.0.0.0
+  port: 8081
+
+oap:
+  queryUrl: http://oap:12800
+  adminUrl: http://oap:17128
+
+auth:
+  backend: local
+  local:
+    users:
+      - username: admin
+        passwordHash: '$argon2id$v=19$m=65536,t=3,p=4$aPQwjb/UZbI8a6U/ziPdJg$4tGpVvZNrdIOPJ23+eT2m3NbUpksoa2hVcqVxHrupLU'
+        roles:
+          - admin
