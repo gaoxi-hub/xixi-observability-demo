@@ -161,6 +161,30 @@ curl "http://localhost:8080/test/async-trace?s=hello"
 - **链路**：SkyWalking UI 的 Trace 页，用完整 traceId 查。
 - **指标**：`http://localhost:8080/actuator/prometheus`；Grafana → Dashboards → Spring Boot → “Spring Boot 应用概览”。
 
+## 效果截图
+
+截图统一放在 `docs/images/` 下，按下面的文件名保存，README 里的图片就会自动显示。
+
+### Kibana：按 traceId 检索日志
+
+<!-- 截图建议：Discover 页，数据视图 xixi-obs-demo-log-*，搜索栏输入 traceId: "<完整 traceId>"，展开一条日志能看到 JSON 字段 -->
+
+![Kibana 检索日志](docs/images/kibana-search-log.png)
+
+### SkyWalking UI
+
+<!-- 截图建议：Trace 页，用同一个 traceId 查询，展示 /test/async-trace 的链路（可以展开 span 详情） -->
+
+![SkyWalking 调用链](docs/images/skywalking-overview.png)
+
+
+
+### Grafana：应用监控面板
+
+<!-- 截图建议：Dashboards → Spring Boot → “Spring Boot 应用概览”，先用脚本或 curl 打一批请求，让曲线有数据再截 -->
+
+![Grafana 面板](docs/images/grafana-dashboard.png)
+
 ## 默认端口
 
 | 服务 | 端口 |
