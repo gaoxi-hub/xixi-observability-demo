@@ -1,0 +1,5 @@
+logging:
+  config: classpath:logback-boot-logstash.xml
+  structured:
+    json:
+      customizer: com.xixi.log.boot.TraceIdJsonCustomizer

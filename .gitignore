@@ -35,3 +35,6 @@ build/
 /.openidea/
 /.workbuddy/
 /deploy/sk-agent/
+/deploy/kafka/data/
+/deploy/monitor/grafana/grafana-data/
+/deploy/monitor/prometheus/prometheus-data/

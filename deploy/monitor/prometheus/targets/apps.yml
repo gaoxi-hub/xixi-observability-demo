@@ -1,0 +1,7 @@
+# 要监控的 Spring Boot 应用，每个应用一组 targets。
+# 地址是 Prometheus 容器能访问到的地址：宿主机上的应用用 host.docker.internal:端口。
+# 应用名不用在这里写：每个应用的指标里自带 application 标签（management.metrics.tags.application）。
+- targets:
+    - host.docker.internal:8080
+  labels:
+    env: local

@@ -1,4 +1,21 @@
 spring:
   application:
     name: xixi-observability-demo
+  profiles:
+    # 没指定 profile 时（比如 IDEA 直接运行）按 dev 处理
+    default: kafka
 
+# Actuator + Micrometer：暴露 /actuator/prometheus 给 Prometheus 抓取
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  metrics:
+    tags:
+      # 给所有指标加上 application 标签，Grafana 里按应用筛选
+      application: ${spring.application.name}
+    distribution:
+      # HTTP 请求耗时输出直方图，Prometheus 才能算 P95、P99
+      percentiles-histogram:
+        http.server.requests: true

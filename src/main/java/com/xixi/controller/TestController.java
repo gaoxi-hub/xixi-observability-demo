@@ -68,4 +68,11 @@ public class TestController {
         return s;
     }
 
+
+
+    @GetMapping("testEx")
+    public String testEx(){
+        throw new RuntimeException("hello world");
+    }
+
 }

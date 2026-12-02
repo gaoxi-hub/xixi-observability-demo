@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    JSON 格式日志，prod 使用（通过 application-prod.yml 的 logging.config 指定）。
+    用 Boot 内置的 StructuredLogEncoder，不需要 logstash-logback-encoder。
+    下面的 appender 内容复制自 Boot 的 structured-console-appender.xml，
+    只是把 format 从 ${CONSOLE_LOG_STRUCTURED_FORMAT} 直接写成了 logstash，
+    所以不再需要 logging.structured.format.console 这个属性。
+    traceId 字段由 application-prod.yml 里 logging.structured.json.customizer 指定的 TraceIdJsonCustomizer 添加。
+-->
+<configuration>
+
+    <!-- 定义 CONSOLE_LOG_THRESHOLD、CONSOLE_LOG_CHARSET 等属性 -->
+    <include resource="org/springframework/boot/logging/logback/defaults.xml"/>
+
+    <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+        <filter class="ch.qos.logback.classic.filter.ThresholdFilter">
+            <level>${CONSOLE_LOG_THRESHOLD}</level>
+        </filter>
+        <encoder class="org.springframework.boot.logging.logback.StructuredLogEncoder">
+            <!-- 可选：logstash / ecs / gelf，也可以写自定义 StructuredLogFormatter 的类名 -->
+            <format>logstash</format>
+            <charset>${CONSOLE_LOG_CHARSET}</charset>
+        </encoder>
+    </appender>
+
+    <root level="INFO">
+        <appender-ref ref="CONSOLE"/>
+    </root>
+
+</configuration>

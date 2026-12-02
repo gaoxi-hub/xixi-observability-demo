@@ -1,4 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!--
+    文本格式日志，dev / test 使用（通过 application-dev.yml、application-test.yml 的 logging.config 指定）。
+    在 Boot 默认 CONSOLE_LOG_PATTERN 的基础上，于线程名之后插入 [%tid]。
+    %tid 由 TraceIdPatternLogbackLayout 提供；未挂 agent 时输出空值。
+-->
 <configuration>
 
     <!--
@@ -7,24 +12,15 @@
     -->
     <include resource="org/springframework/boot/logging/logback/defaults.xml"/>
 
-    <!--
-        在 Boot 默认 CONSOLE_LOG_PATTERN 的基础上，于线程名之后插入 [%tid]。
-        %tid 由下面的 TraceIdPatternLogbackLayout 提供；未挂 agent 时输出空值。
-        注意：这里用了独立属性名，不再引用 ${CONSOLE_LOG_PATTERN}，
-        因此 application.yml 的 logging.pattern.console 对本 appender 不再生效。
-    -->
+    <!-- 独立属性名，不再引用 ${CONSOLE_LOG_PATTERN}，因此 logging.pattern.console 对本 appender 不生效 -->
     <property name="SKYWALKING_CONSOLE_LOG_PATTERN"
               value="%clr(%d{${LOG_DATEFORMAT_PATTERN:-yyyy-MM-dd'T'HH:mm:ss.SSSXXX}}){faint} %clr(${LOG_LEVEL_PATTERN:-%5p}){} %clr(${PID:-}){magenta} %clr(--- %esb(){APPLICATION_NAME}%esb{APPLICATION_GROUP}[%15.15t] ${LOG_CORRELATION_PATTERN:-}){faint}%clr([%tid]){magenta} %clr(%-40.40logger{39}){cyan} %clr(:){faint} %m%n${LOG_EXCEPTION_CONVERSION_WORD:-%wEx}"/>
 
     <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
-        <!-- ThresholdFilter：低于该级别的日志直接丢弃，默认 TRACE（等价于不过滤） -->
         <filter class="ch.qos.logback.classic.filter.ThresholdFilter">
             <level>${CONSOLE_LOG_THRESHOLD}</level>
         </filter>
-        <!--
-            PatternLayoutEncoder 无法替换 layout，必须用 LayoutWrappingEncoder 包一层。
-            TraceIdPatternLogbackLayout 继承 PatternLayout，只是额外注册了 %tid 转换符。
-        -->
+        <!-- PatternLayoutEncoder 无法替换 layout，必须用 LayoutWrappingEncoder 包一层 -->
         <encoder class="ch.qos.logback.core.encoder.LayoutWrappingEncoder">
             <layout class="org.apache.skywalking.apm.toolkit.log.logback.v1.x.TraceIdPatternLogbackLayout">
                 <pattern>${SKYWALKING_CONSOLE_LOG_PATTERN}</pattern>

@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    应用直接把 JSON 日志发到 Kafka（logback-kafka-appender），同时保留 stdout 输出。
+    通过 application-kafka.yml 的 logging.config 指定，启动时加 spring.profiles.active=kafka 生效。
+
+    要点：
+    1. KafkaAppender 在调用日志的线程里完成 JSON 编码，再异步 send，所以 SkyWalking 的 traceId 能取到。
+       不要在它外面再套 Logback 的 AsyncAppender，否则编码会在异步线程里做，traceId 会变成 N/A。
+    2. org.apache.kafka 自己的日志只输出到控制台，不能再进 Kafka，否则会递归。
+    3. 保留 CONSOLE，Kafka 不可用时 stdout 里仍然有完整日志。
+-->
+<configuration>
+
+    <!-- 定义 CONSOLE_LOG_THRESHOLD、CONSOLE_LOG_CHARSET 等属性 -->
+    <include resource="org/springframework/boot/logging/logback/defaults.xml"/>
+
+    <springProperty scope="context" name="APP_NAME" source="spring.application.name"/>
+    <springProperty scope="context" name="KAFKA_BOOTSTRAP_SERVERS" source="app.logging.kafka.bootstrap-servers"/>
+    <springProperty scope="context" name="KAFKA_TOPIC" source="app.logging.kafka.topic"/>
+    <!-- ES 索引名前缀，没配置时（属性不存在）下面用 ${LOG_INDEX:-${APP_NAME}} 退回到应用名 -->
+    <springProperty scope="context" name="LOG_INDEX" source="app.logging.index"/>
+
+    <!-- stdout：JSON 格式，带 traceId -->
+    <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+        <filter class="ch.qos.logback.classic.filter.ThresholdFilter">
+            <level>${CONSOLE_LOG_THRESHOLD}</level>
+        </filter>
+        <encoder class="com.xixi.log.logstash.TraceIdLogstashEncoder">
+            <includeContext>false</includeContext>
+            <customFields>{"service":"${APP_NAME}","host":"${HOSTNAME:-unknown}"}</customFields>
+        </encoder>
+    </appender>
+
+    <!-- Kafka：同样的 JSON 格式 -->
+    <appender name="KAFKA" class="com.github.danielwegener.logback.kafka.KafkaAppender">
+        <encoder class="com.xixi.log.logstash.TraceIdLogstashEncoder">
+            <includeContext>false</includeContext>
+            <!-- host 在 K8s 里是 Pod 名（环境变量 HOSTNAME），本机没有这个环境变量时是 unknown -->
+            <!-- log_index 只用于 Logstash 决定写入哪个索引，Logstash 会把它从文档里去掉 -->
+            <customFields>{"service":"${APP_NAME}","host":"${HOSTNAME:-unknown}","log_index":"${LOG_INDEX:-${APP_NAME}}"}</customFields>
+            <throwableConverter class="net.logstash.logback.stacktrace.ShortenedThrowableConverter">
+                <rootCauseFirst>true</rootCauseFirst>
+                <maxDepthPerThrowable>30</maxDepthPerThrowable>
+            </throwableConverter>
+        </encoder>
+
+        <topic>${KAFKA_TOPIC}</topic>
+
+        <!-- 用主机名（K8s 里是 Pod 名）做 key：同一个 Pod 的日志落在同一个分区，顺序有保证 -->
+        <keyingStrategy class="com.github.danielwegener.logback.kafka.keying.HostNameKeyingStrategy"/>
+        <!-- 异步发送：业务线程只负责编码和放入 producer 缓冲区，不等待 broker 确认 -->
+        <deliveryStrategy class="com.github.danielwegener.logback.kafka.delivery.AsynchronousDeliveryStrategy"/>
+
+        <producerConfig>bootstrap.servers=${KAFKA_BOOTSTRAP_SERVERS}</producerConfig>
+        <producerConfig>client.id=${APP_NAME}-logback</producerConfig>
+        <!-- 日志场景只要求 leader 确认 -->
+        <producerConfig>acks=1</producerConfig>
+        <!-- 攒一小会儿再批量发送，压缩后传输 -->
+        <producerConfig>linger.ms=100</producerConfig>
+<!--        <producerConfig>compression.type=lz4</producerConfig>-->
+        <!--
+            元数据没取到或缓冲区满时，send 最多阻塞 max.block.ms，超时直接失败，不会拖住业务线程。
+            实测（/test/log 每次请求打 3 条日志，Kafka 已停止）：
+              max.block.ms=1000：每个请求多 3 秒，启动慢 7 秒
+              max.block.ms=100 ：每个请求多约 0.3 秒（每条日志约 100ms）
+              max.block.ms=0   ：请求耗时 2~5ms，没有影响
+            取 0 的代价：producer 还没拿到元数据时发的日志会丢（实测是启动阶段最前面的 2 条），
+            这些日志仍然在 stdout 里；Kafka 不可用期间的日志同样只在 stdout 里。
+        -->
+        <producerConfig>max.block.ms=0</producerConfig>
+        <producerConfig>delivery.timeout.ms=10000</producerConfig>
+        <producerConfig>request.timeout.ms=5000</producerConfig>
+    </appender>
+
+    <!-- Kafka 客户端自己的日志只走控制台，不能进 Kafka appender -->
+    <logger name="org.apache.kafka" level="WARN" additivity="false">
+        <appender-ref ref="CONSOLE"/>
+    </logger>
+
+    <root level="INFO">
+        <appender-ref ref="CONSOLE"/>
+        <appender-ref ref="KAFKA"/>
+    </root>
+
+</configuration>

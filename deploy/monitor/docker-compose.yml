@@ -1,0 +1,46 @@
+# Prometheus + Grafana：抓取 Spring Boot 的 /actuator/prometheus，在 Grafana 里看监控面板。
+#
+# 启动：docker compose up -d
+#   Prometheus  http://localhost:9090
+#   Grafana     http://localhost:3000   账号 admin / admin
+#
+# 被监控的应用跑在宿主机上（IDEA 或 java -jar），容器里通过 host.docker.internal 访问。
+# 新增应用：在 prometheus/targets/apps.yml 里加一行地址，不用重启 Prometheus。
+
+services:
+  prometheus:
+    image: prom/prometheus:v3.14.0
+    container_name: xixi-prometheus
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=7d
+      # 允许用 curl -X POST localhost:9090/-/reload 重新加载配置
+      - --web.enable-lifecycle
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./prometheus/targets:/etc/prometheus/targets:ro
+      - ./prometheus/prometheus-data:/prometheus
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:13.2.1
+    container_name: xixi-grafana
+    depends_on:
+      - prometheus
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+      - GF_USERS_ALLOW_SIGN_UP=false
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - ./grafana/grafana-data:/var/lib/grafana
+    restart: unless-stopped
+

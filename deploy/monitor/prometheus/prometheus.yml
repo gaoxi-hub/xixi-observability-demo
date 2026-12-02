@@ -1,0 +1,17 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  # Prometheus 自己
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]
+
+  # 所有 Spring Boot 应用：地址写在 targets/*.yml 里，文件改了 Prometheus 会自动重新读取
+  - job_name: spring-boot
+    metrics_path: /actuator/prometheus
+    file_sd_configs:
+      - files:
+          - /etc/prometheus/targets/*.yml
+        refresh_interval: 30s

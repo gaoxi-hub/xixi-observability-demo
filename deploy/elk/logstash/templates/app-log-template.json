@@ -1,0 +1,25 @@
+{
+  "index_patterns": ["*-log-*"],
+  "priority": 10,
+  "template": {
+    "settings": {
+      "number_of_shards": 1,
+      "number_of_replicas": 0
+    },
+    "mappings": {
+      "properties": {
+        "@timestamp":  { "type": "date" },
+        "message":     { "type": "text" },
+        "stack_trace": { "type": "text" },
+        "logger_name": { "type": "keyword" },
+        "thread_name": { "type": "keyword" },
+        "level":       { "type": "keyword" },
+        "level_value": { "type": "integer" },
+        "traceId":     { "type": "keyword" },
+        "service":     { "type": "keyword" },
+        "host":        { "type": "keyword" },
+        "tags":        { "type": "keyword" }
+      }
+    }
+  }
+}

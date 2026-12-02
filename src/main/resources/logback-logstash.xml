@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    使用第三方 logstash-logback-encoder 输出 JSON（与 Boot 内置的 StructuredLogEncoder 相互独立）。
+    通过 application-logstash.yml 的 logging.config 指定，启动时加 spring.profiles.active=logstash 生效。
+-->
+<configuration>
+
+    <!-- 定义 CONSOLE_LOG_THRESHOLD、CONSOLE_LOG_CHARSET 等属性 -->
+    <include resource="org/springframework/boot/logging/logback/defaults.xml"/>
+
+    <!-- 把 spring.application.name 读进来，下面用作 service 字段 -->
+    <springProperty scope="context" name="APP_NAME" source="spring.application.name"/>
+
+    <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+        <filter class="ch.qos.logback.classic.filter.ThresholdFilter">
+            <level>${CONSOLE_LOG_THRESHOLD}</level>
+        </filter>
+        <!--
+            TraceIdLogstashEncoder 继承 LogstashEncoder，自动加上 traceId 字段（SkyWalking），
+            实现在 com.xixi.log.logstash 包里，这里不需要再写 traceId 相关配置。
+        -->
+        <encoder class="com.xixi.log.logstash.TraceIdLogstashEncoder">
+            <!-- 默认会把 logback 上下文属性（上面的 APP_NAME）也输出成字段，这里关掉 -->
+            <includeContext>false</includeContext>
+
+            <!-- 固定字段，每条日志都带 -->
+            <customFields>{"service":"${APP_NAME}"}</customFields>
+
+            <!-- 堆栈：根异常放最前，限制深度，去掉无用的框架栈帧 -->
+<!--            <throwableConverter class="net.logstash.logback.stacktrace.ShortenedThrowableConverter">
+                <rootCauseFirst>true</rootCauseFirst>
+                <maxDepthPerThrowable>30</maxDepthPerThrowable>
+                <exclude>^jdk\.internal\..*</exclude>
+                <exclude>^java\.lang\.reflect\..*</exclude>
+            </throwableConverter>-->
+        </encoder>
+    </appender>
+
+    <root level="INFO">
+        <appender-ref ref="CONSOLE"/>
+    </root>
+
+</configuration>

@@ -30,6 +30,9 @@
 		<java.version>21</java.version>
 		<!-- 必须与 ~/env/skywalking-agent 的版本保持一致（9.6.0） -->
 		<skywalking.version>9.6.0</skywalking.version>
+		<!-- 9.x 基于 Jackson 3，与 Spring Boot 4 匹配；8.x 及以前基于 Jackson 2 -->
+		<logstash-logback-encoder.version>9.0</logstash-logback-encoder.version>
+		<logback-kafka-appender.version>0.2.0-RC2</logback-kafka-appender.version>
 	</properties>
 	<dependencies>
 		<dependency>
@@ -57,6 +60,26 @@
 			<groupId>org.apache.skywalking</groupId>
 			<artifactId>apm-toolkit-logback-1.x</artifactId>
 			<version>${skywalking.version}</version>
+		</dependency>
+		<!-- 第三方 JSON 日志 encoder（LogstashEncoder），用于 logback-logstash.xml -->
+		<dependency>
+			<groupId>net.logstash.logback</groupId>
+			<artifactId>logstash-logback-encoder</artifactId>
+			<version>${logstash-logback-encoder.version}</version>
+		</dependency>
+		<!--
+			应用直接把日志发到 Kafka：logback-kafka-appender（用于 logback-kafka.xml）。
+			注意：该项目已在 2022 年归档、不再维护，最新版本是 0.2.0-RC2，它自带依赖的 kafka-clients 1.0.0 太老，
+			这里显式声明 kafka-clients，版本由 Spring Boot 管理。
+		-->
+		<dependency>
+			<groupId>com.github.danielwegener</groupId>
+			<artifactId>logback-kafka-appender</artifactId>
+			<version>${logback-kafka-appender.version}</version>
+		</dependency>
+		<dependency>
+			<groupId>org.apache.kafka</groupId>
+			<artifactId>kafka-clients</artifactId>
 		</dependency>
 		<!-- 提供 RunnableWrapper / TraceContext 等，用于跨线程传递 trace 上下文 -->
 		<dependency>

@@ -1,0 +1,57 @@
+# ELK：Logstash 从 Kafka 读取应用日志，写入 Elasticsearch，用 Kibana 查看。
+#
+# 两种用法：
+#   1. 只起 Logstash（默认）：复用本机已经在运行的 Elasticsearch 和 Kibana（~/env/elk）
+#        docker compose up -d
+#   2. 整套都起（Elasticsearch + Kibana + Logstash）：
+#        ES_HOSTS=http://elasticsearch:9200 docker compose --profile full up -d
+#      注意 9200、5601 端口会和已有的 Elasticsearch、Kibana 冲突，要先停掉已有的。
+#
+# Kafka 不在这个 compose 里，用 ~/env/kafka 里已经运行的那个。
+
+services:
+  logstash:
+    image: docker.elastic.co/logstash/logstash:8.13.4
+    container_name: logstash
+    # 容器里访问宿主机上的 Kafka、Elasticsearch
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      - LS_JAVA_OPTS=-Xms512m -Xmx512m
+      - XPACK_MONITORING_ENABLED=false
+      # 下面两项在 pipeline/kafka-to-es.conf 里通过 ${变量名:默认值} 引用（topic 直接写在 conf 里，不用环境变量）
+      - KAFKA_BOOTSTRAP_SERVERS=${KAFKA_BOOTSTRAP_SERVERS:-host.docker.internal:9092}
+      - ES_HOSTS=${ES_HOSTS:-http://host.docker.internal:9200}
+    volumes:
+      - ./logstash/pipeline:/usr/share/logstash/pipeline:ro
+      - ./logstash/templates:/usr/share/logstash/templates:ro
+    ports:
+      - "9600:9600"   # Logstash 监控 API
+    restart: unless-stopped
+
+  elasticsearch:
+    profiles: ["full"]
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.13.4
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=false
+      - ES_JAVA_OPTS=-Xms1g -Xmx1g
+    ports:
+      - "9200:9200"
+    volumes:
+      - ./es-data:/usr/share/elasticsearch/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:9200 >/dev/null || exit 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 20
+      start_period: 40s
+
+  kibana:
+    profiles: ["full"]
+    image: docker.elastic.co/kibana/kibana:8.13.4
+    environment:
+      - ELASTICSEARCH_HOSTS=http://elasticsearch:9200
+      - XPACK_SECURITY_ENABLED=false
+    ports:
+      - "5601:5601"

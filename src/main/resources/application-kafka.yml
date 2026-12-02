@@ -1,0 +1,12 @@
+logging:
+  config: classpath:logback-kafka.xml
+
+# 下面这些由 logback-kafka.xml 通过 springProperty 读取
+app:
+  logging:
+    # 这个应用的日志在 Elasticsearch 里的索引名前缀，实际索引是 <前缀>-log-<日期>，如 xixi-obs-demo-log-2026.11.29。
+    # 每个应用在自己的配置里写自己的名字；不写时用 spring.application.name。
+    index: xixi-obs-demo
+    kafka:
+      bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+      topic: ${LOG_KAFKA_TOPIC:xixi-obs-demo-logs}
